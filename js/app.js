@@ -115,8 +115,10 @@ function go() {
   for (const [re, fn] of routes) { const m = h.match(re); if (m) { fn(...m.slice(1)); return; } }
   location.hash = '#all';
 }
-function setChrome({ title, back, tabs = true, tab = '', actions = '' }) {
-  $('#title').textContent = title;
+function setChrome({ title, subtitle = '', back, tabs = true, tab = '', actions = '' }) {
+  $('#title').innerHTML = subtitle
+    ? `<span class="nav-t">${esc(title)}</span><small class="nav-s">${esc(subtitle)}</small>`
+    : esc(title);
   $('#navBtn').textContent = back ? '←' : '☰';
   $('#navBtn').dataset.back = back || '';
   $('#navActions').innerHTML = actions;
@@ -199,20 +201,25 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
   const pref = songPrefs[id] || (songPrefs[id] = { t: 0 });
   const back = list ? '#setlist/' + list.id : lastListHash;
   const star = () => favs.has(id) ? '★' : '☆';
-  setChrome({ title: list ? list.name : 'Canto', back, tabs: false, actions: `${isAdmin() ? `<a href="#song-edit/${id}/from/song" title="Modifica canto">✎</a>` : ''}<button id="fav">${star()}</button>${s.youtube ? `<a href="https://www.youtube.com/watch?v=${esc(s.youtube)}" target="_blank" rel="noopener">▶</a>` : ''}` });
+  setChrome({ title: s.title, subtitle: s.author || (list ? list.name : ''), back, tabs: false, actions: `${isAdmin() ? `<a href="#song-edit/${id}/from/song" title="Modifica canto">✎</a>` : ''}<button id="fav">${star()}</button>${s.youtube ? `<a href="https://www.youtube.com/watch?v=${esc(s.youtube)}" target="_blank" rel="noopener">▶</a>` : ''}` });
+  const tagItems = [
+    ...(list ? [`📅 ${list.name}`] : []),
+    ...(s.liturgico || []),
+    ...(s.tematico || []),
+    ...(list && list.notes && list.notes[pos] ? [`📝 ${list.notes[pos]}`] : [])
+  ];
   $('#view').innerHTML = `
-    <div class="song-head"><div class="ti"><b>${esc(s.title)}</b><i>${esc(s.author)}</i></div>
-      <div class="mode"><button id="mC">Accordi</button><button id="mT">Testo</button></div></div>
-    <div class="tags">${[...(s.liturgico || []), ...(s.tematico || [])].map(t => `<span>${esc(t)}</span>`).join('')}</div>
-    ${list && list.notes && list.notes[pos] ? `<div class="tags"><span>Nota: ${esc(list.notes[pos])}</span></div>` : ''}<div id="assets"></div><div id="song"></div>
+    <div class="song-meta">
+      <div class="tags">${tagItems.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="mode"><button id="mC">Accordi</button><button id="mT">Testo</button></div>
+    </div>
+    <div id="assets"></div><div id="song"></div>
     <div id="miniPlayer" class="mini-player"><div class="mp-head"><span id="mpTitle"></span><button id="mpClose" aria-label="Chiudi">×</button></div><audio id="mpAudio" controls></audio></div>
     <div class="auto"><button id="aSlow">«</button><button id="aPlay">▶ Autoscroll</button><button id="aFast">»</button></div>
     <div class="song-foot">
-      ${pos > 0 ? '<button id="prev">‹</button>' : ''}
-      <button id="fD" style="font-size:12px">A</button><button id="fU" style="font-size:20px">A</button>
+      <span class="fz">${pos > 0 ? '<button id="prev">‹</button>' : ''}<button id="fD" style="font-size:12px">A</button><button id="fU" style="font-size:20px">A</button></span>
       <span class="tr"><button id="tD">−</button><span id="tV"></span><button id="tU">+</button></span>
-      <button id="share">⤴</button><button id="full">⛶</button>
-      ${list && pos < list.songs.length - 1 ? '<button id="next">›</button>' : ''}
+      <span class="fr"><button id="full">⛶</button>${list && pos < list.songs.length - 1 ? '<button id="next">›</button>' : ''}</span>
     </div>`;
   const song = $('#song');
   const draw = () => {
@@ -261,11 +268,6 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
   $('#tU').onclick = () => { pref.t = pref.t + 1; if (pref.t > 11) pref.t = 0; draw(); };
   $('#fD').onclick = () => { settings.fs = Math.max(10, settings.fs - 1); saveSettings(); applyTheme(); };
   $('#fU').onclick = () => { settings.fs = Math.min(40, settings.fs + 1); saveSettings(); applyTheme(); };
-  $('#share').onclick = async () => {
-    const text = `${s.title}\n${s.author}\n\n${stripChords(s.chordpro).replace(/^\{.*\}$/gm, '').replace(/\n{3,}/g, '\n\n')}`;
-    if (navigator.share) { try { await navigator.share({ title: s.title, text }); } catch {} }
-    else { await navigator.clipboard?.writeText(text); toast('Testo copiato negli appunti'); }
-  };
   $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   const nav = d => { location.hash = `#song/${list.songs[pos + d]}/list/${list.id}`; };
   $('#prev') && ($('#prev').onclick = () => nav(-1));
@@ -626,9 +628,9 @@ function gateView() {
   setChrome({ title: 'Coro Casa Rossa', tabs: false });
   $('#navBtn').style.visibility = 'hidden';
   if (Cloud.session) {
-    $('#view').innerHTML = `<div class="panel"><h3>Richiesta in attesa</h3><p>Il tuo account (${esc(Cloud.session.user.email)}) non è ancora stato approvato.<br>Un amministratore del coro deve abilitarti.</p>
-      <p style="font-size:12px;color:#6c757d">Diagnostica: ${Cloud.profile ? `profilo trovato (ruolo: ${esc(Cloud.profile.ruolo)}, approvato: ${Cloud.profile.approvato})` : 'profilo assente'}${Cloud.profileError ? ' — ' + esc(Cloud.profileError) : ''}</p>
-      <div class="rowbtn"><button class="btn" id="recheck">Ricontrolla</button><button class="btn sec" id="out">Esci</button></div></div>`;
+    $('#view').innerHTML = `<div class="gate-wrap"><div class="panel gate-card"><h3>Richiesta in attesa</h3><p>Il tuo account (${esc(Cloud.session.user.email)}) non è ancora stato approvato.<br>Un amministratore del coro deve abilitarti.</p>
+      <p style="font-size:12px;color:var(--muted)">Diagnostica: ${Cloud.profile ? `profilo trovato (ruolo: ${esc(Cloud.profile.ruolo)}, approvato: ${Cloud.profile.approvato})` : 'profilo assente'}${Cloud.profileError ? ' — ' + esc(Cloud.profileError) : ''}</p>
+      <div class="rowbtn"><button class="btn" id="recheck">Ricontrolla</button><button class="btn sec" id="out">Esci</button></div></div></div>`;
     $('#recheck').onclick = async () => {
       toast('Controllo in corso…');
       await Cloud.loadSession();
@@ -639,10 +641,12 @@ function gateView() {
     $('#out').onclick = logout;
     return;
   }
-  $('#view').innerHTML = `<div class="panel"><h3>Accedi</h3>
-      <input id="gEmail" type="text" placeholder="Email" autocomplete="username"><input id="gPwd" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;margin:4px 0">
+  $('#view').innerHTML = `<div class="gate-wrap"><div class="panel gate-card"><h3>Accedi</h3>
+      <input id="gEmail" type="text" placeholder="Email" autocomplete="username">
+      <input id="gPwd" type="password" placeholder="Password" autocomplete="current-password">
       <input id="gNome" type="text" placeholder="Nome e cognome (solo per la richiesta di accesso)">
-      <div class="rowbtn"><button class="btn" id="gIn">Accedi</button><button class="btn sec" id="gUp">Richiedi accesso</button></div></div>`;
+      <div class="rowbtn"><button class="btn" id="gIn">Accedi</button><button class="btn sec" id="gUp">Richiedi accesso</button></div></div></div>`;
+  $('#gPwd').onkeydown = e => { if (e.key === 'Enter') $('#gIn').click(); };
   $('#gIn').onclick = async () => {
     try { await Cloud.signIn($('#gEmail').value.trim(), $('#gPwd').value); await bootData(); go(); }
     catch (e) { toast('Accesso non riuscito: ' + e.message); }
