@@ -156,7 +156,7 @@ function pillRow(title, items, cur, key, label) {
     }).join('') + `</div></div>`;
 }
 function listView(onlyFav) {
-  setChrome({ title: onlyFav ? 'Preferiti' : 'Coro Casa Rossa', tab: onlyFav ? 'pref' : 'all' });
+  setChrome({ title: onlyFav ? 'Preferiti' : 'Coro Anime InCanto', tab: onlyFav ? 'pref' : 'all' });
   lastListHash = onlyFav ? '#pref' : '#all';
   const v = $('#view');
   baseFilter = onlyFav ? s => favs.has(s.id) : () => true;
@@ -612,7 +612,7 @@ route(/^admin$/, async () => {
 
 route(/^info$/, () => {
   setChrome({ title: 'Informazioni', tabs: false });
-  $('#view').innerHTML = `<div class="panel"><h3>Coro Casa Rossa</h3><p>Versione 0.1 · ${songs.length} canti salvati sul dispositivo (funziona offline).</p>
+  $('#view').innerHTML = `<div class="panel"><h3>Coro Anime InCanto</h3><p>Versione 0.1 · ${songs.length} canti salvati sul dispositivo (funziona offline).</p>
     <p style="font-size:13px;color:#6c757d">Assicurati di avere i diritti (SIAE/editori) sui testi e gli accordi che inserisci.</p></div>`;
 });
 
@@ -625,7 +625,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---------- Accesso (login / attesa approvazione) ----------
 function gateView() {
-  setChrome({ title: 'Coro Casa Rossa', tabs: false });
+  setChrome({ title: 'Coro Anime InCanto', tabs: false });
   $('#navBtn').style.visibility = 'hidden';
   if (Cloud.session) {
     $('#view').innerHTML = `<div class="gate-wrap"><div class="panel gate-card"><h3>Richiesta in attesa</h3><p>Il tuo account (${esc(Cloud.session.user.email)}) non è ancora stato approvato.<br>Un amministratore del coro deve abilitarti.</p>
@@ -641,7 +641,7 @@ function gateView() {
     $('#out').onclick = logout;
     return;
   }
-  $('#view').innerHTML = `<div class="gate-wrap"><div class="panel gate-card"><h3>Accedi</h3>
+  $('#view').innerHTML = `<div class="gate-wrap"><div class="panel gate-card"><img class="gate-logo" src="icons/icon-192.png" alt="Coro Anime InCanto"><h3>Accedi</h3>
       <input id="gEmail" type="text" placeholder="Email" autocomplete="username">
       <input id="gPwd" type="password" placeholder="Password" autocomplete="current-password">
       <input id="gNome" type="text" placeholder="Nome e cognome (solo per la richiesta di accesso)">
