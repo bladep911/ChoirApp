@@ -17,7 +17,7 @@ body.no-tabs{padding-bottom:0}body.no-tabs #tabs{display:none}
 #drawer{position:fixed;top:0;bottom:0;left:-310px;width:300px;background:var(--dark);z-index:50;transition:left .25s;color:#FAF5EC}
 body.open #drawer{left:0}body.open #overlay{display:block}
 #drawer a{display:block;color:#FAF5EC;padding:16px 20px;text-decoration:none;border-bottom:1px solid rgba(250,245,236,.12)}
-.drawer-head{height:156px;background:var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-bottom:1px solid rgba(250,245,236,.18)}
+.drawer-head{height:132px;background:var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-bottom:1px solid rgba(250,245,236,.18)}
 .drawer-logo{width:80px;height:80px;border-radius:18px;box-shadow:0 3px 10px rgba(43,33,28,.3);border:2px solid rgba(250,245,236,.25)}
 #tabs{position:fixed;bottom:0;left:0;right:0;height:56px;background:var(--primary);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 4px rgba(43,33,28,.15)}
 #tabs a{flex:1;color:rgba(250,245,236,.72);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px}
