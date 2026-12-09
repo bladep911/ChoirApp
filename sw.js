@@ -1,4 +1,4 @@
-const CACHE = 'choir-v11';
+const CACHE = 'choir-v12';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/cloud.js', 'js/config.js', 'js/vendor/supabase.js', 'data/songs.json', 'icons/icon.svg'];
 
 self.addEventListener('install', e => {

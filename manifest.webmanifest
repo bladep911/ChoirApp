@@ -1,6 +1,6 @@
 {
-  "name": "Canzoniere del Coro",
-  "short_name": "Canzoniere",
+  "name": "Coro Casa Rossa",
+  "short_name": "Casa Rossa",
   "id": "choirapp",
   "start_url": "./",
   "scope": "./",
