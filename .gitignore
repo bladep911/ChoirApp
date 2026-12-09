@@ -1,0 +1,5 @@
+# Dati del catalogo locale, certificati, allegati e dump SQL (vanno caricati solo in Supabase, non su GitHub pubblico)
+data/catalogo_canti.json
+data/prod-ca-2021.crt
+supabase/seed/
+docs/

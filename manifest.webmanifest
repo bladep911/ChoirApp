@@ -1,0 +1,13 @@
+{
+  "name": "Canzoniere del Coro",
+  "short_name": "Canzoniere",
+  "id": "choirapp",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#B80F0A",
+  "theme_color": "#B80F0A",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

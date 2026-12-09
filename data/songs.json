@@ -1,0 +1,26 @@
+{
+  "liturgico": ["Ingresso", "Atto penitenziale", "Gloria", "Salmo", "Alleluia", "Offertorio", "Santo", "Pace", "Agnello di Dio", "Comunione", "Ringraziamento", "Finale", "Altro"],
+  "tematico": ["Avvento", "Natale", "Quaresima", "Pasqua", "Pentecoste", "Tempo ordinario", "Maria", "Spirito Santo", "Adorazione"],
+  "songs": [
+    {
+      "id": 1, "num": 1, "title": "Adeste fideles", "author": "Tradizionale (pubblico dominio)",
+      "liturgico": ["Ingresso"], "tematico": ["Natale"], "youtube": "",
+      "chordpro": "{soc}\n[SOL]Adeste, fi[RE]deles, laeti triumphan[SOL]tes,\nVenite, venite in Bethle[RE]hem;[SOL]\nNatum videte regem angelo[SOL]rum:\n{eoc}\n{c:Rit.}\n{sov}\nVenite adoremus, [RE]venite adore[SOL]mus,\nVenite adoremus [RE]Domi[SOL]num.\n{eov}"
+    },
+    {
+      "id": 2, "num": 2, "title": "Salve Regina", "author": "Tradizionale (pubblico dominio)",
+      "liturgico": ["Finale"], "tematico": ["Maria"], "youtube": "",
+      "chordpro": "{sov}\n[RE-]Salve, Regina, mater miseri[LA]cordiae,\n[RE-]Vita, dulcedo, et spes nostra, sa[LA]lve.\nAd te clamamus, exsules fi[RE-]lii Evae;\nAd te suspiramus, gementes et flen[LA]tes\nin hac lacrimarum [RE-]valle.\n{eov}"
+    },
+    {
+      "id": 3, "num": 3, "title": "Veni Creator Spiritus", "author": "Rabano Mauro (pubblico dominio)",
+      "liturgico": ["Ingresso"], "tematico": ["Pentecoste", "Spirito Santo"], "youtube": "",
+      "chordpro": "{sov}\n[MI-]Veni, Creator Spi[SI-7]ritus,\nMen[DO]tes tuorum vi[RE]sita,\n[MI-]Imple superna [SI-7]gratia,\nQuae [DO]tu creasti [RE]pectora.[MI-]\n{eov}"
+    },
+    {
+      "id": 4, "num": 4, "title": "Tantum ergo", "author": "San Tommaso d'Aquino (pubblico dominio)",
+      "liturgico": ["Ringraziamento"], "tematico": ["Adorazione"], "youtube": "",
+      "chordpro": "{sov}\n[DO]Tantum ergo Sacra[FA]mentum\nVene[DO]remur cer[SOL]nui;\n[DO]Et antiquum docu[FA]mentum\nNo[DO]vo cedat [SOL]ritui;[DO]\n{eov}"
+    }
+  ]
+}
