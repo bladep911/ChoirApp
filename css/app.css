@@ -109,3 +109,24 @@ body.has-player #song{padding-bottom:200px}
 .gate-card h3{text-align:center;font-size:15px;margin-bottom:14px}
 .gate-card .rowbtn{margin-top:10px}
 .gate-card .rowbtn .btn{flex:1;text-align:center}
+.ev-sec{padding:10px 12px 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.ev-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 8px;text-decoration:none;color:var(--text)}
+.ev-card.past{opacity:.78}
+.ev-date{flex:none;width:52px;min-height:52px;border-radius:8px;background:var(--primary);color:#FAF5EC;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:4px}
+.ev-card.past .ev-date{background:var(--muted)}
+.ev-date .d{font-size:20px;font-weight:700}.ev-date .m{font-size:10px;text-transform:uppercase;letter-spacing:.5px;opacity:.92}.ev-date .y{font-size:9px;opacity:.8}
+.ev-card .b{flex:1;min-width:0}.ev-card .t{font-weight:700;font-size:15px}.ev-card .s{font-size:12px;color:var(--muted);margin-top:2px}
+.ev-acts{display:flex;gap:4px;flex:none}
+.ev-acts button,.ev-acts a{background:var(--light);color:var(--dark);border:1px solid var(--bd);border-radius:6px;padding:6px 9px;font-size:14px;cursor:pointer;text-decoration:none}
+.ev-head{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.ev-head .info{flex:1 1 200px}.ev-head .dt{font-size:13px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.3px}.ev-head .nt{font-size:13px;color:var(--muted);margin-top:4px;white-space:pre-wrap}
+.ev-num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#FAF5EC;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.ev-sel-row{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--bg)}
+.ev-sel-top{display:flex;align-items:center;gap:6px}
+.ev-sel-top span{flex:1;font-weight:600;font-size:14px;min-width:0}
+.ev-sel-top .btn{padding:4px 9px;font-size:13px}
+.ev-filters{display:flex;gap:6px;margin:4px 0}
+.ev-filters select{flex:1;min-width:0}
+.modal-bg{position:fixed;inset:0;background:rgba(43,33,28,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:80}
+.modal-card{width:100%;max-width:380px;max-height:80vh;overflow-y:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(43,33,28,.3)}
+.modal-card h3{margin:0 0 10px;font-size:14px;color:var(--primary);text-transform:uppercase}

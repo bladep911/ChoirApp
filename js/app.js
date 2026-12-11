@@ -201,7 +201,7 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
   const pref = songPrefs[id] || (songPrefs[id] = { t: 0 });
   const back = list ? '#setlist/' + list.id : lastListHash;
   const star = () => favs.has(id) ? '★' : '☆';
-  setChrome({ title: s.title, subtitle: s.author || (list ? list.name : ''), back, tabs: false, actions: `${isAdmin() ? `<a href="#song-edit/${id}/from/song" title="Modifica canto">✎</a>` : ''}<button id="fav">${star()}</button>${s.youtube ? `<a href="https://www.youtube.com/watch?v=${esc(s.youtube)}" target="_blank" rel="noopener">▶</a>` : ''}` });
+  setChrome({ title: s.title, subtitle: s.author || (list ? list.name : ''), back, tabs: false, actions: `${isAdmin() ? `<button id="addEv" title="Aggiungi a un evento">＋</button><a href="#song-edit/${id}/from/song" title="Modifica canto">✎</a>` : ''}<button id="fav">${star()}</button>${s.youtube ? `<a href="https://www.youtube.com/watch?v=${esc(s.youtube)}" target="_blank" rel="noopener">▶</a>` : ''}` });
   const tagItems = [
     ...(list ? [`📅 ${list.name}`] : []),
     ...(s.liturgico || []),
@@ -261,6 +261,7 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
     };
   }
   draw();
+  $('#addEv') && ($('#addEv').onclick = () => openAddToEventModal(id));
   $('#fav').onclick = e => { favs.has(id) ? favs.delete(id) : favs.add(id); LS.set('favs', [...favs]); e.target.textContent = star(); };
   $('#mC').onclick = () => { settings.mode = 'chords'; saveSettings(); draw(); };
   $('#mT').onclick = () => { settings.mode = 'text'; saveSettings(); draw(); };
@@ -285,73 +286,229 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
 
 // ---------- Eventi (scalette condivise, gestite dagli admin) ----------
 const isAdmin = () => !Cloud.enabled || Cloud.isAdmin;
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const fmtDate = d => d ? new Date(d + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const evBadge = d => {
+  if (!d) return '<div class="ev-date"><span class="d" style="font-size:20px">📅</span></div>';
+  const dt = new Date(d + 'T00:00');
+  const mon = dt.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
+  const yr = dt.getFullYear() !== new Date().getFullYear() ? `<span class="y">${dt.getFullYear()}</span>` : '';
+  return `<div class="ev-date"><span class="d">${dt.getDate()}</span><span class="m">${esc(mon)}</span>${yr}</div>`;
+};
 async function reloadEvents() {
   if (!Cloud.enabled) return;
   lists = await Cloud.loadEvents(); LS.set('events', lists);
 }
+
+// Modale rapida: aggiungi canto a un evento (solo admin)
+function openAddToEventModal(songId) {
+  const s = byId(songId); if (!s) return;
+  const today = todayISO();
+  const upcoming = lists
+    .filter(l => !l.date || l.date >= today)
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  const m = document.createElement('div');
+  m.className = 'modal-bg';
+  m.innerHTML = `<div class="modal-card">
+    <h3>Aggiungi a un evento</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 8px"><b>${esc(s.title)}</b></p>
+    <input id="mNote" type="text" placeholder="Nota opzionale (es. Ingresso, Tono +2)" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;font-size:16px;margin-bottom:10px;background:#fff;color:#2B211C">
+    ${upcoming.length ? upcoming.map(l => {
+      const has = l.songs.includes(songId);
+      return `<div class="rowbtn"><span><b>${esc(l.name)}</b><br><small style="color:var(--muted)">${l.date ? esc(fmtDate(l.date)) + ' · ' : ''}${l.songs.length} canti${has ? ' · ✓ Già presente' : ''}</small></span>
+        <button type="button" class="btn${has ? ' sec' : ''}" data-ev="${l.id}" style="padding:6px 12px;font-size:13px">${has ? '+ Di nuovo' : '+ Aggiungi'}</button></div>`;
+    }).join('') : '<div class="empty" style="padding:12px">Nessun evento in programma.</div>'}
+    <div class="rowbtn" style="margin-top:10px;justify-content:space-between">
+      <a class="btn sec" href="#setlist-edit/new/song/${songId}" id="mNew" style="padding:8px 12px;font-size:14px">+ Nuovo evento</a>
+      <button type="button" class="btn sec" id="mClose" style="padding:8px 12px;font-size:14px">Chiudi</button>
+    </div>
+  </div>`;
+  const close = () => m.remove();
+  m.onclick = async e => {
+    if (e.target === m || e.target.id === 'mClose') { close(); return; }
+    if (e.target.id === 'mNew') { close(); return; }
+    const b = e.target.closest('button[data-ev]'); if (!b) return;
+    const l = lists.find(x => x.id === b.dataset.ev); if (!l) return;
+    const updated = { ...l, songs: [...l.songs, songId], notes: [...(l.notes || l.songs.map(() => '')), $('#mNote').value.trim()] };
+    try {
+      if (Cloud.enabled) { await Cloud.saveEvent(updated); await reloadEvents(); }
+      else { Object.assign(l, updated); LS.set('events', lists); }
+      toast('Aggiunto a ' + l.name); close();
+    } catch (err) { toast('Errore: ' + err.message); }
+  };
+  document.body.appendChild(m);
+}
+
+let eventQ = '';
 route(/^setlists$/, () => {
   setChrome({ title: 'Eventi', tab: 'setlists' });
-  $('#view').innerHTML = (isAdmin() ? `<div class="panel"><a class="btn" href="#setlist-edit/new">+ Nuovo evento</a></div>` : '') +
-    (lists.length ? lists.map(l => `<a class="card" style="margin:8px" href="#setlist/${l.id}"><div class="b"><div class="t">${esc(l.name)}</div><div class="s">${esc(fmtDate(l.date))}${l.date ? ' · ' : ''}${l.songs.length} canti</div></div><span class="go">›</span></a>`).join('') : '<div class="empty">Nessun evento in programma.</div>');
+  $('#view').innerHTML = `
+    <div class="manage-bar">
+      <input id="evq" type="search" placeholder="Cerca evento…" value="${esc(eventQ)}">
+      ${isAdmin() ? '<a class="btn" href="#setlist-edit/new">+ Nuovo evento</a>' : ''}
+    </div>
+    <div id="evBody"></div>`;
+  const card = (l, isPast) => {
+    const sub = [l.songs.length + (l.songs.length === 1 ? ' canto' : ' canti'), l.note && l.note.split('\n')[0]].filter(Boolean).join(' · ');
+    return `<div class="ev-card${isPast ? ' past' : ''}" data-open="${l.id}" style="cursor:pointer">
+      ${evBadge(l.date)}
+      <div class="b"><div class="t">${esc(l.name)}</div><div class="s">${esc(sub)}</div></div>
+      ${isAdmin() ? `<div class="ev-acts"><a href="#setlist-edit/dup/${l.id}" title="Duplica evento" onclick="event.stopPropagation()">⧉</a><a href="#setlist-edit/${l.id}" title="Modifica evento" onclick="event.stopPropagation()">✎</a></div>` : '<span class="go" style="color:var(--muted)">›</span>'}
+    </div>`;
+  };
+  const draw = () => {
+    const q = norm(eventQ), today = todayISO();
+    const filtered = lists.filter(l => !q || norm(l.name).includes(q) || norm(l.note).includes(q));
+    const upcoming = filtered.filter(l => !l.date || l.date >= today).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const past = filtered.filter(l => l.date && l.date < today).sort((a, b) => b.date.localeCompare(a.date));
+    let html = '';
+    if (upcoming.length) {
+      html += `<div class="ev-sec">Prossimi eventi (${upcoming.length})</div>` + upcoming.map(l => card(l, false)).join('');
+    }
+    if (past.length) {
+      const openPast = !upcoming.length || !!q;
+      html += `<div class="assets-box${openPast ? ' open' : ''}" id="pastBox" style="margin:12px 8px">
+        <button type="button" class="assets-toggle" id="pastToggle"><span>Eventi passati (${past.length})</span><span class="chev">▾</span></button>
+        <div class="assets-body" style="padding:4px 0 8px">${past.map(l => card(l, true)).join('')}</div>
+      </div>`;
+    }
+    $('#evBody').innerHTML = html || '<div class="empty">Nessun evento in programma.</div>';
+    $('#pastToggle') && ($('#pastToggle').onclick = () => $('#pastBox').classList.toggle('open'));
+  };
+  $('#evq').oninput = e => { eventQ = e.target.value; draw(); };
+  $('#evBody').onclick = e => {
+    if (e.target.closest('.ev-acts') || e.target.closest('.assets-toggle')) return;
+    const c = e.target.closest('.ev-card[data-open]');
+    if (c) location.hash = '#setlist/' + c.dataset.open;
+  };
+  draw();
 });
+
 route(/^setlist\/(\w+)$/, id => {
   const l = lists.find(x => x.id === id);
   if (!l) { location.hash = '#setlists'; return; }
-  setChrome({ title: l.name, back: '#setlists', tab: 'setlists', actions: isAdmin() ? `<a href="#setlist-edit/${l.id}">✎</a>` : '' });
-  $('#view').innerHTML = (l.date ? `<div class="empty" style="padding:10px">${esc(fmtDate(l.date))}</div>` : '') +
-    `<div class="grid">${l.songs.map((sid, i) => { const s = byId(sid); return s ? cardHTML(s, '/list/' + l.id, (l.notes || [])[i]) : ''; }).join('')}</div>`;
+  setChrome({ title: l.name, back: '#setlists', tab: 'setlists', actions: isAdmin() ? `<a href="#setlist-edit/${l.id}" title="Modifica evento">✎</a>` : '' });
+  const validSongs = l.songs.map((sid, i) => ({ s: byId(sid), note: (l.notes || [])[i] || '', pos: i })).filter(x => x.s);
+  $('#view').innerHTML = `
+    <div class="ev-head">
+      <div class="info">
+        <div class="dt">${l.date ? esc(fmtDate(l.date)) : 'Data da definire'} · ${validSongs.length} ${validSongs.length === 1 ? 'canto' : 'canti'}</div>
+        ${l.note ? `<div class="nt">${esc(l.note)}</div>` : ''}
+      </div>
+      ${validSongs.length ? `<a class="btn" href="#song/${validSongs[0].s.id}/list/${l.id}">▶ Inizia scaletta</a>` : ''}
+    </div>
+    <div class="grid" style="padding:8px">${validSongs.map((x, idx) => {
+      const nAud = (x.s.assets || []).filter(a => a.tipo === 'audio').length;
+      const nPdf = (x.s.assets || []).filter(a => a.tipo === 'spartito').length;
+      const badges = (nAud ? `<span class="badge">🎧 ${nAud}</span>` : '') + (nPdf ? `<span class="badge">📄 ${nPdf}</span>` : '');
+      const sub = [x.note && ('📝 ' + x.note), settings.author && x.s.author].filter(Boolean).join(' · ');
+      return `<a class="card" href="#song/${x.s.id}/list/${l.id}"><span class="ev-num">${idx + 1}</span><div class="b"><div class="t">${esc(x.s.title)}${badges}</div><div class="s">${esc(sub)}</div></div><span class="go">›</span></a>`;
+    }).join('') || '<div class="empty" style="grid-column:1/-1">Nessun canto in scaletta.</div>'}</div>`;
 });
-route(/^setlist-edit\/(\w+)$/, id => {
+
+function eventEditorView({ mode, id, preSongId }) {
   if (!isAdmin()) { location.hash = '#setlists'; return; }
-  const isNew = id === 'new';
-  const l = isNew ? { id: 'l' + Date.now().toString(36), name: '', date: '', songs: [], notes: [] } : lists.find(x => x.id === id);
-  if (!l) { location.hash = '#setlists'; return; }
+  const isNew = mode === 'new' || mode === 'dup';
+  const orig = (mode === 'edit' || mode === 'dup') ? lists.find(x => x.id === id) : null;
+  if ((mode === 'edit' || mode === 'dup') && !orig) { location.hash = '#setlists'; return; }
+  const l = mode === 'edit'
+    ? orig
+    : {
+        id: 'l' + Date.now().toString(36),
+        name: mode === 'dup' ? orig.name + ' (copia)' : '',
+        date: '',
+        note: mode === 'dup' ? (orig.note || '') : '',
+        songs: mode === 'dup' ? [...orig.songs] : (preSongId ? [preSongId] : []),
+        notes: mode === 'dup' ? [...(orig.notes || [])] : (preSongId ? [''] : [])
+      };
   const sel = l.songs.map((sid, i) => ({ id: sid, note: (l.notes || [])[i] || '' }));
-  setChrome({ title: isNew ? 'Nuovo evento' : 'Modifica evento', back: '#setlists', tab: 'setlists' });
-  $('#view').innerHTML = `<div class="panel"><input id="ln" type="text" placeholder="Nome (es. Concerto di Natale)" value="${esc(l.name)}">
-    <input id="ld" type="date" value="${esc(l.date || '')}" style="width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;margin:4px 0">
-    <h3>Canti (<span id="cnt"></span>)</h3><div id="sel"></div>
-    <h3>Aggiungi canto</h3><input id="sq" type="text" placeholder="Cerca..."><div id="res"></div>
-    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="save">Salva</button>${isNew ? '' : '<button class="btn danger" id="del">Elimina</button>'}</div></div>`;
+  const returnHash = mode === 'edit' ? '#setlist/' + l.id : '#setlists';
+  setChrome({ title: mode === 'edit' ? 'Modifica evento' : (mode === 'dup' ? 'Duplica evento' : 'Nuovo evento'), back: returnHash, tabs: false });
+  $('#view').innerHTML = `<div class="edit-wrap">
+    <div class="panel"><h3>Dettagli evento</h3>
+      <input id="ln" type="text" placeholder="Nome (es. Concerto di Natale 2026) *" value="${esc(l.name)}">
+      <input id="ld" type="date" value="${esc(l.date || '')}">
+      <textarea id="lNote" placeholder="Note generali (es. Ritrovo ore 20:30, abito scuro)" style="min-height:68px;font-family:inherit">${esc(l.note || '')}</textarea>
+    </div>
+    <div class="panel"><h3>Scaletta (<span id="cnt"></span>)</h3><div id="sel"></div></div>
+    <div class="panel"><h3>Aggiungi canti</h3>
+      <input id="sq" type="text" placeholder="Cerca per titolo, autore o numero…">
+      <div class="ev-filters">
+        <select id="sLit"><option value="">Tutte le liturgie</option>${meta.liturgico.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+        <select id="sTem"><option value="">Tutti i periodi</option>${meta.tematico.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+      </div>
+      <div id="res"></div>
+    </div>
+    ${mode === 'edit' ? '<div class="panel"><button type="button" class="btn danger" id="del">Elimina evento</button></div>' : ''}
+  </div>
+  <div class="edit-foot">
+    <button type="button" class="btn sec" id="eCancel">Annulla</button>
+    <button type="button" class="btn" id="save">Salva</button>
+  </div>`;
+
   const drawSel = () => {
     $('#cnt').textContent = sel.length;
-    $('#sel').innerHTML = sel.map((x, i) => `<div class="rowbtn" style="flex-wrap:wrap"><span>${i + 1}. ${esc(byId(x.id)?.title)}</span><button class="btn sec" data-a="up" data-i="${i}">↑</button><button class="btn sec" data-a="dn" data-i="${i}">↓</button><button class="btn danger" data-a="rm" data-i="${i}">×</button><input type="text" data-note="${i}" value="${esc(x.note)}" placeholder="Nota (es. tono +2, solo tenori)" style="width:100%;padding:6px;border:1px solid var(--bd);border-radius:6px"></div>`).join('') || '<div class="empty">Vuoto</div>';
+    $('#sel').innerHTML = sel.map((x, i) => `<div class="ev-sel-row">
+      <div class="ev-sel-top">
+        <span>${i + 1}. ${esc(byId(x.id)?.title || 'Canto #' + x.id)}</span>
+        <button type="button" class="btn sec" data-a="up" data-i="${i}" ${i === 0 ? 'disabled style="opacity:.4"' : ''}>↑</button>
+        <button type="button" class="btn sec" data-a="dn" data-i="${i}" ${i === sel.length - 1 ? 'disabled style="opacity:.4"' : ''}>↓</button>
+        <button type="button" class="btn danger" data-a="rm" data-i="${i}">×</button>
+      </div>
+      <input type="text" data-note="${i}" value="${esc(x.note)}" placeholder="Nota canto (es. Ingresso, tono +2, solo tenori)" style="margin-top:6px">
+    </div>`).join('') || '<div class="empty" style="padding:12px">Nessun canto selezionato. Cerca qui sotto per aggiungerli.</div>';
   };
   const drawRes = () => {
-    const q = norm($('#sq').value);
-    $('#res').innerHTML = songs.filter(s => !q || norm(s.title).includes(q)).slice(0, 30).map(s => `<div class="rowbtn"><span>${esc(s.title)}</span><button class="btn" data-a="add" data-id="${s.id}">+</button></div>`).join('');
+    const q = norm($('#sq').value), fl = $('#sLit').value, ft = $('#sTem').value;
+    const inSel = new Set(sel.map(x => x.id));
+    const matchesRes = songs.filter(s =>
+      (!q || norm(s.title).includes(q) || norm(s.author).includes(q) || String(s.num) === q) &&
+      (!fl || (s.liturgico || []).includes(fl)) &&
+      (!ft || (s.tematico || []).includes(ft))
+    ).sort((a, b) => a.title.localeCompare(b.title, 'it')).slice(0, 35);
+    $('#res').innerHTML = matchesRes.map(s => {
+      const has = inSel.has(s.id);
+      return `<div class="rowbtn"><span>${esc(s.title)}${has ? ' <span class="badge">✓ in scaletta</span>' : ''}<br><small style="color:var(--muted)">${esc(s.author)}</small></span>
+        <button type="button" class="btn${has ? ' sec' : ''}" data-a="add" data-id="${s.id}" style="padding:6px 12px">+</button></div>`;
+    }).join('') || '<div class="empty" style="padding:12px">Nessun canto trovato</div>';
   };
   $('#sq').oninput = drawRes;
+  $('#sLit').onchange = drawRes;
+  $('#sTem').onchange = drawRes;
   $('#view').oninput = e => { if (e.target.dataset.note !== undefined) sel[+e.target.dataset.note].note = e.target.value; };
   $('#view').onclick = e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const i = +b.dataset.i, a = b.dataset.a;
-    if (a === 'add') sel.push({ id: +b.dataset.id, note: '' });
+    if (a === 'add') { sel.push({ id: +b.dataset.id, note: '' }); toast('Aggiunto alla scaletta'); }
     if (a === 'rm') sel.splice(i, 1);
     if (a === 'up' && i > 0) [sel[i - 1], sel[i]] = [sel[i], sel[i - 1]];
     if (a === 'dn' && i < sel.length - 1) [sel[i + 1], sel[i]] = [sel[i], sel[i + 1]];
-    drawSel();
+    drawSel(); drawRes();
   };
+  $('#eCancel').onclick = () => { location.replace(returnHash); };
   $('#save').onclick = async () => {
-    l.name = $('#ln').value.trim() || 'Evento'; l.date = $('#ld').value || null;
-    l.songs = sel.map(x => x.id); l.notes = sel.map(x => x.note);
+    const name = $('#ln').value.trim(); if (!name) return toast('Inserisci il nome dell\'evento');
+    l.name = name; l.date = $('#ld').value || null; l.note = $('#lNote').value.trim();
+    l.songs = sel.map(x => x.id); l.notes = sel.map(x => x.note.trim());
     try {
       if (Cloud.enabled) { l.id = await Cloud.saveEvent(l); await reloadEvents(); }
       else { if (isNew) lists.push(l); LS.set('events', lists); }
-      toast('Evento salvato'); location.hash = '#setlist/' + l.id;
+      toast('Evento salvato'); location.replace('#setlist/' + l.id);
     } catch (e) { toast('Errore: ' + e.message); }
   };
   $('#del') && ($('#del').onclick = async () => {
-    if (!confirm('Eliminare l\'evento?')) return;
+    if (!confirm(`Eliminare "${l.name}"?`)) return;
     try {
       if (Cloud.enabled) { await Cloud.deleteEvent(l.id); await reloadEvents(); }
       else { lists = lists.filter(x => x !== l); LS.set('events', lists); }
-      location.hash = '#setlists';
+      toast('Evento eliminato'); location.replace('#setlists');
     } catch (e) { toast('Errore: ' + e.message); }
   });
   drawSel(); drawRes();
-});
+}
+route(/^setlist-edit\/new(?:\/song\/(\d+))?$/, sid => eventEditorView({ mode: 'new', preSongId: sid ? +sid : null }));
+route(/^setlist-edit\/dup\/(\w+)$/, id => eventEditorView({ mode: 'dup', id }));
+route(/^setlist-edit\/(\w+)$/, id => eventEditorView({ mode: 'edit', id }));
 
 // ---------- Impostazioni ----------
 route(/^settings$/, () => {

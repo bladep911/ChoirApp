@@ -81,11 +81,11 @@ const Cloud = {
     const items = await this.fetchAll(() => this.sb.from('event_songs').select('*').order('posizione'));
     return evs.map(e => {
       const its = items.filter(i => i.event_id === e.id);
-      return { id: String(e.id), name: e.nome, date: e.data, songs: its.map(i => i.song_id), notes: its.map(i => i.nota || '') };
+      return { id: String(e.id), name: e.nome, date: e.data, note: e.note || '', songs: its.map(i => i.song_id), notes: its.map(i => i.nota || '') };
     });
   },
   async saveEvent(ev) {
-    const row = { nome: ev.name, data: ev.date || null };
+    const row = { nome: ev.name, data: ev.date || null, note: ev.note || '' };
     let id = /^\d+$/.test(ev.id) ? +ev.id : null;
     if (id) { const { error } = await this.sb.from('events').update(row).eq('id', id); if (error) throw error; }
     else { const { data, error } = await this.sb.from('events').insert(row).select().single(); if (error) throw error; id = data.id; }
