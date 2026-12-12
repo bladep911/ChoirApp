@@ -786,6 +786,7 @@ async function wake() {
   try { if (settings.wake && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); else { await lock?.release(); lock = null; } } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---------- Accesso (login / attesa approvazione) ----------
 function gateView() {

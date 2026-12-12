@@ -1,6 +1,6 @@
 :root{--primary:#B80F0A;--dark:#6E0A0A;--light:#F2E5D0;--bd:#D2BEA0;--bg:#E6D5BC;--card:#FAF5EC;--text:#2B211C;--muted:#756454;--chord:#B80F0A;--chorus:#7A0C0C;--page:#FAF5EC;--fs:16px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;touch-action:pan-x pan-y}
 body{font-family:'Open Sans',system-ui,Arial,sans-serif;color:var(--text);background:var(--bg);padding-top:calc(52px + env(safe-area-inset-top));padding-bottom:56px}
 body.cc-white{--bg:#E6D5BC;--page:#FAF5EC}
 body.cc-light{--bg:#E6D5BC;--page:#E6D5BC}
