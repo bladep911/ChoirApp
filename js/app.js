@@ -238,7 +238,7 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
     const nPdf = s.assets.filter(a => a.tipo === 'spartito').length;
     const summary = [
       nAud ? `🎧 ${nAud} audio` : '',
-      nPdf ? `📄 ${nPdf} ${nPdf === 1 ? 'spartito' : 'spartiti'}` : ''
+      nPdf ? `📄 ${nPdf} ${nPdf === 1 ? 'documento' : 'documenti'}` : ''
     ].filter(Boolean).join(' · ');
     box.innerHTML = `<div class="assets-box" id="assetsBox">
       <button type="button" class="assets-toggle" id="assetsToggle"><span>${summary}</span><span class="chev">▾</span></button>
@@ -626,10 +626,10 @@ function songEditorView(editId, returnHash) {
       <textarea id="eBody" placeholder="{sov}\n[DO]Testo con [SOL]accordi\n{eov}">${esc(s.chordpro)}</textarea>
       <div id="ePrev" class="preview-box" style="display:none"></div>
     </div>
-    ${!isNew && Cloud.enabled ? `<div class="panel" id="assetPanel"><h3>Audio e spartiti del canto</h3><div id="assetList"></div>
-      <select id="aTipo"><option value="audio">Audio</option><option value="spartito">Spartito (PDF)</option></select>
-      <input id="aLab" type="text" placeholder="Etichetta (es. Bassi, Tenori, Base, Spartito polifonico)">
-      <input id="aFile" type="file" accept="audio/*,application/pdf">
+    ${!isNew && Cloud.enabled ? `<div class="panel" id="assetPanel"><h3>File allegati</h3><div id="assetList"></div>
+      <select id="aTipo"><option value="audio">Audio</option><option value="spartito">Documento</option></select>
+      <input id="aLab" type="text" placeholder="Etichetta (es. Bassi, Tenori, Base, Spartito, Testo)">
+      <input id="aFile" type="file" accept="audio/*,.pdf,.doc,.docx,.txt,image/*">
       <button type="button" class="btn" id="aUp">Carica file</button></div>` : ''}
     ${!isNew ? `<div class="panel"><button type="button" class="btn danger" id="eDel">Elimina canto</button></div>` : ''}
   </div>
