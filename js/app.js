@@ -202,6 +202,7 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
   const back = list ? '#setlist/' + list.id : lastListHash;
   const star = () => favs.has(id) ? '★' : '☆';
   setChrome({ title: s.title, subtitle: s.author || (list ? list.name : ''), back, tabs: false, actions: `${isAdmin() ? `<button id="addEv" title="Aggiungi a un evento">＋</button><a href="#song-edit/${id}/from/song" title="Modifica canto">✎</a>` : ''}<button id="fav">${star()}</button>${s.youtube ? `<a href="https://www.youtube.com/watch?v=${esc(s.youtube)}" target="_blank" rel="noopener">▶</a>` : ''}` });
+  const hasChords = /\[[^\]]+\]/.test(s.chordpro || '');
   const tagItems = [
     ...(list ? [`📅 ${list.name}`] : []),
     ...(s.liturgico || []),
@@ -209,24 +210,26 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
     ...(list && list.notes && list.notes[pos] ? [`📝 ${list.notes[pos]}`] : [])
   ];
   $('#view').innerHTML = `
-    <div class="song-meta">
+    ${tagItems.length || hasChords ? `<div class="song-meta">
       <div class="tags">${tagItems.map(t => `<span>${esc(t)}</span>`).join('')}</div>
-      <div class="mode"><button id="mC">Accordi</button><button id="mT">Testo</button></div>
-    </div>
+      ${hasChords ? '<div class="mode"><button id="mC">Accordi</button><button id="mT">Testo</button></div>' : ''}
+    </div>` : ''}
     <div id="assets"></div><div id="song"></div>
     <div id="miniPlayer" class="mini-player"><div class="mp-head"><span id="mpTitle"></span><button id="mpClose" aria-label="Chiudi">×</button></div><audio id="mpAudio" controls></audio></div>
     <div class="auto"><button id="aSlow">«</button><button id="aPlay">▶ Autoscroll</button><button id="aFast">»</button></div>
     <div class="song-foot">
       <span class="fz">${pos > 0 ? '<button id="prev">‹</button>' : ''}<button id="fD" style="font-size:12px">A</button><button id="fU" style="font-size:20px">A</button></span>
-      <span class="tr"><button id="tD">−</button><span id="tV"></span><button id="tU">+</button></span>
+      ${hasChords ? '<span class="tr"><button id="tD">−</button><span id="tV"></span><button id="tU">+</button></span>' : ''}
       <span class="fr"><button id="full">⛶</button>${list && pos < list.songs.length - 1 ? '<button id="next">›</button>' : ''}</span>
     </div>`;
   const song = $('#song');
   const draw = () => {
     song.innerHTML = renderSong(s.chordpro, pref.t);
-    song.classList.toggle('text-only', settings.mode === 'text');
-    $('#mC').classList.toggle('on', settings.mode !== 'text'); $('#mT').classList.toggle('on', settings.mode === 'text');
-    $('#tV').textContent = (pref.t > 0 ? '+' : '') + pref.t;
+    song.classList.toggle('text-only', !hasChords || settings.mode === 'text');
+    if (hasChords) {
+      $('#mC').classList.toggle('on', settings.mode !== 'text'); $('#mT').classList.toggle('on', settings.mode === 'text');
+      $('#tV').textContent = (pref.t > 0 ? '+' : '') + pref.t;
+    }
     LS.set('songPrefs', songPrefs);
   };
   if (s.assets && s.assets.length && Cloud.enabled) {
@@ -263,10 +266,10 @@ route(/^song\/(\d+)(?:\/list\/(\w+))?$/, (id, listId) => {
   draw();
   $('#addEv') && ($('#addEv').onclick = () => openAddToEventModal(id));
   $('#fav').onclick = e => { favs.has(id) ? favs.delete(id) : favs.add(id); LS.set('favs', [...favs]); e.target.textContent = star(); };
-  $('#mC').onclick = () => { settings.mode = 'chords'; saveSettings(); draw(); };
-  $('#mT').onclick = () => { settings.mode = 'text'; saveSettings(); draw(); };
-  $('#tD').onclick = () => { pref.t = pref.t - 1; if (pref.t < -11) pref.t = 0; draw(); };
-  $('#tU').onclick = () => { pref.t = pref.t + 1; if (pref.t > 11) pref.t = 0; draw(); };
+  $('#mC') && ($('#mC').onclick = () => { settings.mode = 'chords'; saveSettings(); draw(); });
+  $('#mT') && ($('#mT').onclick = () => { settings.mode = 'text'; saveSettings(); draw(); });
+  $('#tD') && ($('#tD').onclick = () => { pref.t = pref.t - 1; if (pref.t < -11) pref.t = 0; draw(); });
+  $('#tU') && ($('#tU').onclick = () => { pref.t = pref.t + 1; if (pref.t > 11) pref.t = 0; draw(); });
   $('#fD').onclick = () => { settings.fs = Math.max(10, settings.fs - 1); saveSettings(); applyTheme(); };
   $('#fU').onclick = () => { settings.fs = Math.min(40, settings.fs + 1); saveSettings(); applyTheme(); };
   $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
@@ -666,7 +669,11 @@ function songEditorView(editId, returnHash) {
   $('#ePrevBtn').onclick = () => {
     const box = $('#ePrev');
     const show = box.style.display === 'none';
-    if (show) box.innerHTML = renderSong($('#eBody').value, 0) || '<span style="color:var(--muted)">Nessun testo</span>';
+    if (show) {
+      const txt = $('#eBody').value;
+      box.classList.toggle('text-only', !/\[[^\]]+\]/.test(txt));
+      box.innerHTML = renderSong(txt, 0) || '<span style="color:var(--muted)">Nessun testo</span>';
+    }
     box.style.display = show ? 'block' : 'none';
     $('#ePrevBtn').textContent = show ? 'Nascondi anteprima' : 'Anteprima';
   };

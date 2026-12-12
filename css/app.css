@@ -85,6 +85,7 @@ body.cc-dark .panel input[type=text],body.cc-dark .panel input[type=password],bo
 .edit-foot .btn{min-width:110px;text-align:center}
 .preview-box{border:1px solid var(--bd);border-radius:6px;padding:12px;margin-top:8px;background:var(--page);font-size:var(--fs);font-family:Roboto,'Open Sans',sans-serif;color:var(--text)}
 .preview-box .ln{margin:0;white-space:pre-wrap;line-height:1.35;padding-top:1.05em}
+.preview-box.text-only .ln{padding-top:0}
 .preview-box .seg{display:inline-block;position:relative;white-space:pre-wrap;vertical-align:bottom;line-height:1.35}
 .preview-box .chr{position:absolute;bottom:100%;left:0;font:bold calc(var(--fs)*.7) 'Courier New',monospace;color:var(--chord);line-height:1;white-space:nowrap}
 .preview-box .seg.cs{min-width:2.5ch}.preview-box .chorus{font-weight:700;color:var(--chorus);border-left:3px solid var(--primary);padding-left:10px}.preview-box .verse{margin:0 0 .9em}.preview-box .cm{font-style:italic;color:var(--muted);margin:.4em 0}
